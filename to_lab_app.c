@@ -514,15 +514,7 @@ void TO_LAB_openTLM(void)
         status = OS_SocketBind(TO_LAB_Global.TLMsockid, &addr);
         if (status != OS_SUCCESS)
         {
-            CFE_EVS_SendEvent(TO_LAB_TLMOUTSOCKET_ERR_EID, CFE_EVS_EventType_ERROR, "L%d, TO TCP bind/listen error: %d",
-                              __LINE__, (int)status);
-            return;
-        }
-
-        status = OS_SocketListen(TO_LAB_Global.TLMsockid);
-        if (status != OS_SUCCESS)
-        {
-            CFE_EVS_SendEvent(TO_LAB_TLMOUTSOCKET_ERR_EID, CFE_EVS_EventType_ERROR, "L%d, TO TCP listen error: %d",
+            CFE_EVS_SendEvent(TO_LAB_TLMOUTSOCKET_ERR_EID, CFE_EVS_EventType_ERROR, "L%d, TO TCP bind error: %d",
                               __LINE__, (int)status);
             return;
         }
@@ -659,6 +651,11 @@ void TO_LAB_forward_telemetry(void)
                             CFE_EVS_SendEvent(TO_LAB_INIT_INF_EID, CFE_EVS_EventType_INFORMATION,
                                               "TO TCP client connected");
                         }
+                        else
+                        {
+                            /* No pending connection; do not treat as an error for this cycle */
+                            status = 0;
+                        }
                     }
 
                     if (TO_LAB_Global.tcp_connected)
@@ -673,6 +670,8 @@ void TO_LAB_forward_telemetry(void)
                             TO_LAB_Global.suppress_sendto = true;
                             TO_LAB_Global.tcp_connected   = false;
                             OS_close(TO_LAB_Global.TCPconn_sockid);
+                            /* Already logged TCP write error, avoid generic sendto error */
+                            status = 0;
                         }
                     }
                 }
